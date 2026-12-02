@@ -1,15 +1,24 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
 
 [project]
-name = "riot-api-wrapper"
+name = "riot-api-python-wrapper"
 version = "0.1.0"
 description = "A Python-friendly wrapper for the Riot Games API"
+readme = "README.md"
+authors = [
+    { name = "DavidJanssonDev", email = "david.m.jansson@gmail.com" }
+]
 requires-python = ">=3.14"
 dependencies = [
     "httpx>=0.28",
 ]
+
+[project.scripts]
+riot-api-python-wrapper = "riot_api_python_wrapper:main"
+
+
 
 [dependency-groups]
 dev = [
@@ -34,3 +43,4 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 88
 target-version = "py314"
+
