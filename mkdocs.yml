@@ -1,1 +1,23 @@
 site_name: Riot API Python Wrapper
+site_description: A Python-friendly wrapper for the Riot Games API
+
+theme:
+  name: material
+  variant: classic
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+
+nav:
+  - Home: index.md
+  - Getting starrted:
+      - Installation: getting-started/installation.md
+      - Authentication: getting-started/authentication.md
+      - First request: getting-started/first-request.md
+  - Development:
+      - Architecture: development/architecture.md
+      - API inventory: development/api-inventory.md

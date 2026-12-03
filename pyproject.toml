@@ -15,11 +15,6 @@ dependencies = [
     "httpx>=0.28",
 ]
 
-[project.scripts]
-riot-api-python-wrapper = "riot_api_python_wrapper:main"
-
-
-
 [dependency-groups]
 dev = [
     "pytest>=8.0",
@@ -28,14 +23,9 @@ dev = [
 ]
 
 docs = [
-    "mkdocs",
-    "mkdocs-material",
-    "mkdocstrings[python]",
+    "zensical",
+    "mkdocstrings-python"
 ]
-
-
-[tool-setuptools.packages.find]
-where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -43,4 +33,3 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 88
 target-version = "py314"
-
