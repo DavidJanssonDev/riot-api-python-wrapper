@@ -2,27 +2,32 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-dist/
 build/
+dist/
 
 # Virtual environments
 .venv/
 venv/
 
-# Environment and secrets
+# Secrets: never commit these
 .env
 .env.*
 !.env.example
 
-# Testing and tooling
+# Tool caches and reports
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.ruff_cache/
-.mypy_cache/
 
-# Documentation build
+# Generated documentation
 site/
 
-# Editors
+# Local scratch files
+scratch_*.py
+*conversation_handoff*.md
+
+# Editors and OS
 .idea/
+Thumbs.db
+.DS_Store
