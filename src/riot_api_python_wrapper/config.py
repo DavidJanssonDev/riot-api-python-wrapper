@@ -24,8 +24,8 @@ __all__ = [
 # ---------------- GLOBALS -------------------
 
 API_KEY_ENV_VAR = "RIOT_API_KEY"
-DEFAULT_MAX_RETRIES = 10.0
-DEFAULT_TIMEOUT = 3
+DEFAULT_TIMEOUT = 10.0
+DEFAULT_MAX_RETRIES = 3
 
 # ==============================================
 #                   CLASSES
