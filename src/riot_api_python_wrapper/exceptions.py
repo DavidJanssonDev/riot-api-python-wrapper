@@ -3,22 +3,25 @@ Execptions raised by riot-api-python wrapper.
 
 Hierarcky::
 
+Hierarchy::
+
     RiotError
     ├── ConfigurationError
-    ├── RiotTransportError          (no response was recived) 
+    ├── ResponseFormatError         (a successful response had an unexpected shape)
+    ├── RiotTransportError          (no response was received)
     │   ├── RiotConnectionError
     │   └── RiotTimeoutError
     └── RiotAPIError                (Riot answered with an error status)
         ├── RiotClientError         (any 4xx)
         │   ├── BadRequestError             400
-        │   ├── BadRequestError             401
-        │   ├── BadRequestError             403
-        │   ├── BadRequestError             404
-        │   ├── BadRequestError             405
-        │   ├── BadRequestError             415
-        │   └── BadRequestError             429
-        └── BadRequestError         (any 5xx) 
-            ├── InernalServerError          500
+        │   ├── UnauthorizedError           401
+        │   ├── ForbiddenError              403
+        │   ├── NotFoundError               404
+        │   ├── MethodNotAllowedError       405
+        │   ├── UnsupportedMediaTypeError   415
+        │   └── RateLimitError              429
+        └── RiotServerError         (any 5xx)
+            ├── InternalServerError         500
             ├── BadGatewayError             502
             ├── ServiceUnavailableError     503
             └── GatewayTimeoutError         504
@@ -48,6 +51,7 @@ __all__ = [
     "MethodNotAllowedError",
     "NotFoundError",
     "RateLimitError",
+    "ResponseFormatError",
     "RiotAPIError",
     "RiotClientError",
     "RiotConnectionError",
@@ -66,10 +70,13 @@ __all__ = [
 # ==============================================
 
 class RiotError(Exception):
-    """Base Class for every exception raised by this library"""
+    """Base class for every exception raised by this library."""
 
 class ConfigurationError(RiotError):
-    """The library was configured incorrectly (for example, a misssing API key)."""
+    """The library was configured incorrectly (for example, a missing API key)."""
+
+class ResponseFormatError(RiotError):
+    """Riot answered successfully, but the body was not in the expected shape."""
 
 class RiotTransportError(RiotError):
     """A request failed before any response was received."""
