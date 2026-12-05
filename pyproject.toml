@@ -24,7 +24,7 @@ dev = [
 
 docs = [
     "zensical",
-    "mkdocstrings-python"
+    "mkdocstrings-python",
 ]
 
 [tool.pytest.ini_options]
