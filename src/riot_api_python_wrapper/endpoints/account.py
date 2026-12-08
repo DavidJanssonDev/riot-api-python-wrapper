@@ -4,11 +4,11 @@
 #                   IMPORTS
 # ==============================================
 
-from urllib.parse import quote
 
 from ..models import Account
-from ..routing import Platform, Region, Route
+from ..routing import Region, Route, to_region
 from ..transport import HTTPClient
+from ._paths import path_segment
 
 # ==============================================
 #                   EXPORTS
@@ -28,16 +28,7 @@ _BASE_PATH = "/riot/account/v1/accounts"
 
 def _account_region(route: Route) -> Region:
     """Pick the region Account-V1 should be sent to."""
-    region = route.region if isinstance(route, Platform) else route
-    return region.account_region
-
-def _segment(name: str, value: str) -> str:
-    """Validate a user-supplied path segment and perent-encode it"""
-    if not value.strip():
-        raise ValueError(f"{name} must not be empty")
-
-    # safe="" also encodes "/" so a value can never change the URL's structure.
-    return quote(value, safe="")
+    return to_region(route).account_region
 
 # ==============================================
 #                  CLASSES
@@ -66,7 +57,8 @@ class AccountAPI:
 
         path = (
             f"{_BASE_PATH}/by-riot-id/"
-            f"{_segment('game_name', game_name)}/{_segment('tag_line', tag_line)}"
+            f"{path_segment('game_name', game_name)}"
+            f"{path_segment('tag_line', tag_line)}"
         )
         return Account.from_api(self._http.get(_account_region(route), path))
 
@@ -78,6 +70,6 @@ class AccountAPI:
             NotFoundError: No acount has this PUUID
             ValueError: ``puuid`` is empty.
         """
-        path = f"{_BASE_PATH}/by-puuid/{_segment('puuid', puuid)}"
+        path = f"{_BASE_PATH}/by-puuid/{path_segment('puuid', puuid)}"
         return Account.from_api(self._http.get(_account_region(route), path))
 

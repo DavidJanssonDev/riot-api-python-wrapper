@@ -8,7 +8,7 @@ from types import TracebackType
 from typing import Self
 
 from .config import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT, RiotConfig
-from .endpoints import AccountAPI
+from .endpoints import AccountAPI, MatchAPI
 from .transport import HTTPClient
 
 # ==============================================
@@ -20,10 +20,8 @@ __all__ = ["RiotClient"]
 # ==============================================
 #                  CLASSES
 # ==============================================
-
 class RiotClient:
-    """
-    Client for the Riot Games API.
+    """Client for the Riot Games API.
 
     Create one, use its endpoint groups, and close it when done. The easiest way
     is a ``with`` block, which closes the connection pool automatically::
@@ -42,16 +40,23 @@ class RiotClient:
 
     Attributes:
         account: Account-V1 lookups (:class:`AccountAPI`).
+        match: Match-V5 history (:class:`MatchAPI`).
     """
 
-    def __init__(self, api_key: str | None = None, *, timeout: float = DEFAULT_TIMEOUT, max_retries: int = DEFAULT_MAX_RETRIES) -> None:
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        timeout: float = DEFAULT_TIMEOUT,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+    ) -> None:
         config = RiotConfig.load(api_key, timeout=timeout, max_retries=max_retries)
         self._http = HTTPClient(config)
         self.account = AccountAPI(self._http)
-
+        self.match = MatchAPI(self._http)
 
     def close(self) -> None:
-        """RElease the udnerlying connections."""
+        """Release the underlying connections."""
         self._http.close()
 
     def __enter__(self) -> Self:
@@ -61,7 +66,6 @@ class RiotClient:
         self,
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
-        traceback: TracebackType | None
+        traceback: TracebackType | None,
     ) -> None:
         self.close()
-        

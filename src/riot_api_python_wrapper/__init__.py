@@ -23,7 +23,7 @@ from .exceptions import (
     UnauthorizedError,
     UnsupportedMediaTypeError,
 )
-from .models import Account
+from .models import Account, MatchType
 from .routing import Platform, Region
 
 __all__ = [
@@ -34,6 +34,7 @@ __all__ = [
     "ForbiddenError",
     "GatewayTimeoutError",
     "InternalServerError",
+    "MatchType",
     "MethodNotAllowedError",
     "NotFoundError",
     "Platform",

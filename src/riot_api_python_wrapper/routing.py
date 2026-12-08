@@ -44,14 +44,12 @@ class _RouteBase(StrEnum):
             for member in cls:
                 if member.value == lowered:
                     return member
-
         return None
 
     @property
     def host(self) -> str:
         """The host name Riot serves this route from."""
         return f"{self.value}.api.riotgames.com"
-
 
 class Region(_RouteBase):
     """Regional routing values."""
@@ -63,13 +61,13 @@ class Region(_RouteBase):
 
     @property
     def account_region(self) -> Region:
-        """
-        The region to use for Account-V1, which does not accept SEA.
+        """The region to use for Account-V1, which does not accept SEA.
 
         Riot serves identical account data from every cluster, so SEA maps to
         the nearest accepted one, ASIA.
         """
         return Region.ASIA if self is Region.SEA else self
+
 
 class Platform(_RouteBase):
     """Platform routing values (one per game server)."""
@@ -99,6 +97,7 @@ class Platform(_RouteBase):
         return _PLATFORM_REGIONS[self]
 
 
+# Any value Riot accepts as the first part of an API host name.
 type Route = Platform | Region
 
 _PLATFORM_REGIONS: dict[Platform, Region] = {
@@ -121,9 +120,18 @@ _PLATFORM_REGIONS: dict[Platform, Region] = {
     Platform.VN2: Region.SEA,
 }
 
-
+# Fail at import time if a platform is added without a region.
 _unmapped = set(Platform) - set(_PLATFORM_REGIONS)
 if _unmapped:
     raise RuntimeError(
         f"Platforms without a region: {sorted(p.name for p in _unmapped)}"
     )
+
+
+def to_region(route: Route) -> Region:
+    """Return the regional route for any route.
+
+    A ``Platform`` is mapped to the region that covers it; a ``Region`` is
+    returned unchanged.
+    """
+    return route.region if isinstance(route, Platform) else route
