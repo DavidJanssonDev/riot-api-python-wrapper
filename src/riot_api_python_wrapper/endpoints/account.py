@@ -4,11 +4,10 @@
 #                   IMPORTS
 # ==============================================
 
-
+from .._params import path_segment
 from ..models import Account
 from ..routing import Region, Route, to_region
 from ..transport import HTTPClient
-from ._paths import path_segment
 
 # ==============================================
 #                   EXPORTS
@@ -57,7 +56,7 @@ class AccountAPI:
 
         path = (
             f"{_BASE_PATH}/by-riot-id/"
-            f"{path_segment('game_name', game_name)}"
+            f"{path_segment('game_name', game_name)}/"
             f"{path_segment('tag_line', tag_line)}"
         )
         return Account.from_api(self._http.get(_account_region(route), path))
