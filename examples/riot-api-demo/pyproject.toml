@@ -1,0 +1,20 @@
+[project]
+name = "riot-api-demo"
+version = "0.1.0"
+description = "Small command-line app that uses the riot-api package"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+ "rich>=15.0.0",
+ "riot-api",
+]
+
+[project.scripts]
+riot-api-demo = "riot_api_demo.main:main"
+
+[tool.uv.sources]
+riot-api = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
