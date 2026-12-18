@@ -1,0 +1,144 @@
+
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.15.3
+
+      - name: Install workspace dependencies
+        run: uv sync --locked --all-packages --group dev
+
+      - name: Run Ruff
+        run: uv run ruff check .
+
+      - name: Run Pyright
+        run: uv run pyright
+
+      - name: Run Pytest
+        run: uv run pytest
+
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          tag_version = os.environ["RELEASE_TAG"].removeprefix("v")
+
+          packages = [
+              Path("packages/game-studio-client-api/pyproject.toml"),
+              Path("packages/riot-api/pyproject.toml"),
+          ]
+
+          for package_file in packages:
+              with package_file.open("rb") as file:
+                  package = tomllib.load(file)["project"]
+
+              version = package["version"]
+
+              if version != tag_version:
+                  raise SystemExit(
+                      f"{package['name']} has version {version}, "
+                      f"but the release tag is {tag_version}."
+                  )
+
+              print(f"{package['name']}: version {version} matches.")
+
+          PY
+
+      - name: Build game-studio-client-api
+        run: |
+          uv build packages/game-studio-client-api \
+            --out-dir dist/game-studio-client-api
+
+      - name: Build riot-api
+        run: |
+          uv build packages/riot-api \
+            --out-dir dist/riot-api
+
+      - name: Validate distributions
+        run: uvx twine check dist/*/*
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish-client-api:
+    name: Publish game-studio-client-api
+    needs: build
+    if: vars.ENABLE_PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: pypi
+
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/
+
+      - name: Publish to PyPI
+        run: uv publish dist/game-studio-client-api/*
+
+  publish-riot-api:
+    name: Publish riot-api
+    needs: publish-client-api
+    if: vars.ENABLE_PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: pypi
+
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/
+
+      - name: Publish to PyPI
+        run: uv publish dist/riot-api/*
