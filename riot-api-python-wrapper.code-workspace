@@ -1,0 +1,43 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+        "python.terminal.useEnvFile": true,
+
+
+        "python.analysis.typeCheckingMode": "strict",
+        
+        "python.testing.pytestEnabled": true,
+        "python.testing.unittestEnabled": false,
+
+        "[python]": {
+            "editor.defaultFormatter": "charliermarsh.ruff",
+            "editor.formatOnSave": true,
+            "editor.codeActionsOnSave": {
+                "source.fixAll.ruff": "explicit",
+                "source.organizeImports.ruff": "explicit"
+            }
+        },
+        
+        "[yaml]": {
+            "editor.insertSpaces": true,
+            "editor.tabSize": 2,
+        },
+
+        "[json]": {
+            "editor.insertSpaces": true,
+            "editor.indentSize": 4,
+        },
+
+        "files.exclude": {
+            "**/__pycache__": true,
+            "**/.pytest_cache": true,
+            "**/.ruff_cache": true,
+            "**/.pyright": true
+        }
+    } 
+}

@@ -1,3 +1,4 @@
+
 param(
     [string]$RepositoryRoot = (Get-Location).Path,
     [string]$ProfileName,
@@ -6,35 +7,52 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Resolve the repostory and VS Code configuration directory.
+# --------------------------------------------------
+# 1. Resolve repository paths
+# --------------------------------------------------
+
 $RepositoryRoot = (Resolve-Path $RepositoryRoot).Path
+
 $VSCodeDirectory = Join-Path $RepositoryRoot ".vscode"
 
+$WorkspaceName = Split-Path $RepositoryRoot -Leaf
+$WorkspaceFile = Join-Path $RepositoryRoot "$WorkspaceName.code-workspace"
 
-# Find VS Code CLI.
+$UserDirectory = Join-Path $env:APPDATA "Code\User"
+$ProfilesDirectory = Join-Path $UserDirectory "profiles"
+$StorageFile = Join-Path $UserDirectory "globalStorage\storage.json"
+
+# --------------------------------------------------
+# 2. Find VS Code CLI
+# --------------------------------------------------
+
 $CodeCommand = Get-Command code -ErrorAction SilentlyContinue
 
 if (-not $CodeCommand) {
-    throw "VS Code CLI 'code' was not found. Ensure it is available in PATH."
+    throw "VS Code CLI 'code' was not found in PATH."
 }
 
-# Ask which profile to extract.
+# --------------------------------------------------
+# 3. Select the VS Code profile
+# --------------------------------------------------
+
 if ([string]::IsNullOrWhiteSpace($ProfileName)) {
-    $ProfileName = Read-Host "Enter the name of the VS Code profile to export"
+    $ProfileName = Read-Host "Enter the VS Code profile name"
 }
 
-# VS Code user-data paths.
-$UserDirectory = Join-Path $env:APPDATA "Code\User"
-$ProfileDirectory = Join-Path $UserDirectory "profiles"
-$StorageFile = Join-Path $UserDirectory "globalStorage\storage.json"
+# --------------------------------------------------
+# 4. Locate profile settings
+# --------------------------------------------------
 
-# Find the profile settings file.
 if ($ProfileName -eq "Default") {
+
     $SettingsFile = Join-Path $UserDirectory "settings.json"
+
 }
 else {
+
     if (-not (Test-Path $StorageFile)) {
-        throw "Could not locate VS Code profile metadata: $StorageFile"
+        throw "Could not locate VS Code profile metadata."
     }
 
     $Storage = Get-Content $StorageFile -Raw | ConvertFrom-Json
@@ -44,21 +62,25 @@ else {
         Select-Object -First 1
 
     if (-not $Profile) {
-        throw "Profile '$ProfileName' was not found."
+        throw "Could not find profile '$ProfileName'."
     }
 
-    $SettingsFile = Join-Path $ProfileDirectory "$($Profile.location)\settings.json"
+    $SettingsFile = Join-Path $ProfilesDirectory "$($Profile.location)\settings.json"
 }
 
-# Extract extensions belonging to the selected profile.
-Write-Host "Extracting extensions from '$ProfileName'..."
+# --------------------------------------------------
+# 5. Extract profile extensions
+# --------------------------------------------------
+
+Write-Host ""
+Write-Host "Extracting extensions..." -ForegroundColor Cyan
 
 $Extensions = @(
     & code --list-extensions --profile "$ProfileName"
 )
 
 if ($LASTEXITCODE -ne 0) {
-    throw "Failed to retrieve VS Code extensions."
+    throw "Failed to retrieve profile extensions."
 }
 
 $Extensions = @(
@@ -67,49 +89,101 @@ $Extensions = @(
         Sort-Object -Unique
 )
 
-# Extract profile settings.
-if (Test-Path $SettingsFile) {
-    $Settings = Get-Content $SettingsFile -Raw
-
-    # Validate that the settings file contains valid JSON/JSONC-compatible
-    # content. VS Code settings may contain comments, so preserve the raw file.
-    Write-Host "Found profile settings: $SettingsFile"
-}
-else {
-    Write-Warning "No settings.json exists for this profile."
-    $Settings = "{}"
-}
-
-# Create .vscode directory.
-if (-not (Test-Path $VSCodeDirectory)) {
-    New-Item -ItemType Directory -Path $VSCodeDirectory | Out-Null
-}
-
-# Files to generate.
+# Create extension recommendations.
 $ExtensionConfig = @{
     recommendations = $Extensions
 } | ConvertTo-Json -Depth 10
 
-$Files = @{
-    "extensions.json" = $ExtensionConfig
-    "settings.json"   = $Settings
-}
+# --------------------------------------------------
+# 6. Extract profile settings
+# --------------------------------------------------
 
-foreach ($FileName in $Files.Keys) {
-    $FilePath = Join-Path $VSCodeDirectory $FileName
+Write-Host "Extracting settings..." -ForegroundColor Cyan
 
-    if ((Test-Path $FilePath) -and -not $Force) {
-        Write-Host "Skipped existing file: $FileName" -ForegroundColor Yellow
-        continue
+if (Test-Path $SettingsFile) {
+
+    $SettingsContent = Get-Content $SettingsFile -Raw
+
+    # Remove the outer JSON braces.
+    # This preserves comments and other JSONC content.
+    $SettingsContent = $SettingsContent.Trim()
+
+    if ($SettingsContent -notmatch '^\{([\s\S]*)\}$') {
+        throw "The profile settings file has an invalid structure."
     }
 
-    Set-Content -Path $FilePath -Value $Files[$FileName] -Encoding UTF8
+    $SettingsContent = $Matches[1]
 
-    Write-Host "Created: $FileName" -ForegroundColor Green
+}
+else {
+
+    Write-Warning "No profile settings file exists. Using empty settings."
+
+    $SettingsContent = ""
+
 }
 
+# --------------------------------------------------
+# 7. Generate workspace configuration
+# --------------------------------------------------
+
+$WorkspaceContent = @"
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+
+    "settings": {
+$SettingsContent
+    }
+}
+"@
+
+# --------------------------------------------------
+# 8. Create output directory
+# --------------------------------------------------
+
+if (-not (Test-Path $VSCodeDirectory)) {
+    New-Item -ItemType Directory -Path $VSCodeDirectory | Out-Null
+}
+
+# --------------------------------------------------
+# 9. Write generated files
+# --------------------------------------------------
+
+$Files = @{
+    $WorkspaceFile = $WorkspaceContent
+    (Join-Path $VSCodeDirectory "extensions.json") = $ExtensionConfig
+}
+
+foreach ($FilePath in $Files.Keys) {
+
+    if ((Test-Path $FilePath) -and -not $Force) {
+
+        Write-Host "Skipped existing file: $FilePath" -ForegroundColor Yellow
+        continue
+
+    }
+
+    Set-Content -Path $FilePath -Value $Files[$FilePath] -Encoding UTF8
+
+    Write-Host "Created: $FilePath" -ForegroundColor Green
+
+}
+
+# --------------------------------------------------
+# 10. Summary
+# --------------------------------------------------
+
 Write-Host ""
-Write-Host "VS Code workspace extraction completed." -ForegroundColor Cyan
+Write-Host "VS Code workspace generated successfully!" -ForegroundColor Green
+
 Write-Host "Profile: $ProfileName"
 Write-Host "Extensions extracted: $($Extensions.Count)"
-Write-Host "Output: $VSCodeDirectory"
+Write-Host "Workspace: $WorkspaceFile"
+
+Write-Host ""
+Write-Host "Open the workspace using:"
+Write-Host "code `"$WorkspaceFile`"" -ForegroundColor Cyan
