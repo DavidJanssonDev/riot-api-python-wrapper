@@ -15,7 +15,7 @@
         "python.testing.unittestEnabled": false,
 
         "[python]": {
-            "editor.defaultFormatter": "charliermarsh.ruff",
+            "editor.defaultFormatter": "ms-python.black-formatter",
             "editor.formatOnSave": true,
             "editor.codeActionsOnSave": {
                 "source.fixAll.ruff": "explicit",
@@ -38,6 +38,10 @@
             "**/.pytest_cache": true,
             "**/.ruff_cache": true,
             "**/.pyright": true
-        }
+        },
+        "cSpell.words": [
+            "httpx",
+            "puuid"
+        ]
     } 
 }

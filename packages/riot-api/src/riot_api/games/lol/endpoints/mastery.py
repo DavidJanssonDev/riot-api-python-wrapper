@@ -1,7 +1,7 @@
 from game_studio_client_api import Endpoint
 
-from riot_api.core.routing import Platform, Route
-from riot_api.games.lol.models.champion_mastery import ChampionMastery
+from ....core.routing import Platform, Route
+from ..models.champion_mastery import ChampionMastery
 
 
 class MasteryEndpoint(Endpoint[Route]):

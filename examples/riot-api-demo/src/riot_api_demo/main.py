@@ -1,81 +1,122 @@
 import os
-import sys
+from collections.abc import Callable
 
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
+from rich.prompt import Prompt
 from rich.table import Table
+
 from riot_api import (
     AuthenticationError,
     NotFoundError,
+    PayloadError,
     Platform,
     RateLimitError,
     RiotApiError,
-    RiotClient,
     TransportError,
 )
 
-USAGE = 'usage: riot-demo "Name#TAG" [platform]   (platform defaults to euw1)'
+from .demos import account_lookup, champion_mastery, latest_match, ranked_stats
+from .player import Player
+from .session import Session
 
-console = Console()
-error_console = Console(stderr=True)
+type Demo = Callable[[Session], None]
 
-def fail(message: str, code: int = 1) -> int:
-    error_console.print(f"[bold red]error:[/] {escape(message)}")
-    return code
+MENU: dict[str, tuple[str, Demo]] = {
+    "1": ("Account lookup  [dim](account-v1, summoner-v4)[/]", account_lookup),
+    "2": ("Ranked stats  [dim](league-v4)[/]", ranked_stats),
+    "3": ("Champion mastery  [dim](champion-mastery-v4)[/]", champion_mastery),
+    "4": ("Latest match  [dim](match-v5)[/]", latest_match),
+}
 
 
-def parse_riot_id(value: str) -> tuple[str, str]:
-    game_name, separator, tag_line = value.rpartition("#")
-    if not separator or not game_name or not tag_line:
-        raise ValueError(f"'{value}' is not a Riot ID, expected Name#TAG")
-    return game_name, tag_line
+def describe(exc: RiotApiError | TransportError | PayloadError) -> str:
+    if isinstance(exc, NotFoundError):
+        return "not found (check the Riot ID and platform)"
+    if isinstance(exc, AuthenticationError):
+        return "Riot rejected the API key (development keys expire after 24 hours)"
+    if isinstance(exc, RateLimitError):
+        return f"rate limited, retry after {exc.retry_after} seconds"
+    if isinstance(exc, RiotApiError):
+        return f"Riot API error (HTTP {exc.status_code}): {exc.message}"
+    if isinstance(exc, TransportError):
+        return f"network error: {exc.message}"
+    return f"unexpected response shape: {exc.message}"
+
+
+def ask_player(console: Console) -> Player:
+    while True:
+        riot_id = Prompt.ask("Riot ID [dim](Name#TAG)[/]", console=console)
+        platform = Platform(
+            Prompt.ask(
+                "Platform",
+                choices=[p.value for p in Platform],
+                default=Platform.EUW1.value,
+                console=console,
+            )
+        )
+        try:
+            return Player.parse(riot_id, platform)
+        except ValueError as exc:
+            console.print(f"[bold red]error:[/] {escape(str(exc))}")
+
+
+def show_menu(console: Console, player: Player) -> None:
+    table = Table.grid(padding=(0, 2))
+    table.add_column(style="bold cyan", no_wrap=True)
+    table.add_column()
+
+    for key, (label, _) in MENU.items():
+        table.add_row(key, label)
+
+    table.add_row("p", "Change player")
+    table.add_row("q", "Quit")
+
+    title = f"[bold]{escape(player.label)}[/] [dim]{player.platform.value}[/]"
+
+    console.print()
+    console.print(Panel(table, title=title, border_style="cyan", expand=False))
+
+
+def run(session: Session, demo: Demo) -> None:
+    try:
+        demo(session)
+    except (RiotApiError, TransportError, PayloadError) as exc:
+        session.console.print(f"[bold red]error:[/] {escape(describe(exc))}")
 
 
 def main() -> int:
-    args = sys.argv[1:]
-    
-    if not args:
-        print(USAGE, file=sys.stderr)
+    console = Console()
+
+    api_key = os.environ.get("RIOT_API_KEY")
+
+    if not api_key:
+        console.print("[bold red]error:[/] set the RIOT_API_KEY environment variable")
         return 2
 
-    API_KEY = os.environ.get("RIOT_API_KEY")
-    if not API_KEY:
-        return fail("set the RIOT_API_KEY enviroment variable", code=2)
-    
-    
-    try:
-        game_name, tag_line = parse_riot_id(args[0])
-        platform = Platform(args[1].lower()) if len(args) > 1 else Platform.EUW1
-    except ValueError as exc:
-        return fail(str(exc), code=2)
+    console.print(Panel("[bold]riot_api demo[/]", border_style="cyan", expand=False))
 
     try:
-        with RiotClient(API_KEY) as client, console.status("Looking up player..."): 
-            account = client.account.by_riot_id(platform.region, game_name, tag_line)
-            summoner = client.lol.summoner.by_puuid(platform, account.puuid)
-
-    except NotFoundError:
-        return fail(f"no account found for {game_name}#{tag_line}")
-    except AuthenticationError:
-        return fail("riot rejected the API key (development keys expire after 24 hours)")
-    except RateLimitError as exc:
-        return fail(f"rate limited, retry after {exc.retry_after} seconds")
-    except RiotApiError as exc:
-        return fail(f"Riot API error (HTTP {exc.status_code}): {exc.message}")
-    except TransportError as exc:
-        return fail(f"Network error: {exc.message}")
-
-    table = Table.grid(padding=(0, 2))
-
-    table.add_column(style="bold cyan", no_wrap=True)
-    table.add_column(overflow="fold")
-
-    table.add_row("PUUID", account.puuid)
-    table.add_row("Platform", f"{platform.value} [dim](region {platform.region.value})[/]")
-    table.add_row("Level", str(summoner.summoner_level))
-    table.add_row("Icon ID", str(summoner.profile_icon_id))
-
-    title = f"[bold]{escape(account.game_name)}[/][dim]#{escape(account.tag_line)}[/]"
-    console.print(Panel(table, title=title, border_style="cyan", expand=False))
-    return 0
+        session = Session(api_key, console, ask_player(console))
+        try:
+            while True:
+                show_menu(console, session.player)
+                choice = Prompt.ask(
+                    "Choose",
+                    choices=[*MENU, "p", "q"],
+                    default="1",
+                    console=console,
+                )
+                if choice == "q":
+                    return 0
+                if choice == "p":
+                    session.set_player(ask_player(console))
+                    continue
+                console.print()
+                run(session, MENU[choice][1])
+        finally:
+            session.close()
+    except KeyboardInterrupt, EOFError:
+        console.print("\n[dim]Bye.[/]")
+        return 0

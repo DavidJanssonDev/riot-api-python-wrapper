@@ -1,7 +1,7 @@
 from game_studio_client_api import Endpoint
 
-from riot_api.core.routing import Region, Route
-from riot_api.games.lol.models.match import Match
+from ....core.routing import Region, Route
+from ..models.match import Match
 
 
 class MatchEndpoint(Endpoint[Route]):

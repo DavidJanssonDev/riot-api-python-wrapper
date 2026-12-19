@@ -8,31 +8,23 @@ dependencies = [
 ]
 
 [tool.uv.workspace]
-members = [
-    "packages/*",
-    "examples/*",
-]
+members = ["packages/*", "examples/*"]
 
 [dependency-groups]
-dev = [
-    "pyright",
-    "pytest",
-    "ruff",
-]
+dev = ["pytest", "ruff", "pyright"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ANN"]
 
 [tool.pyright]
-include = ["packages", "tests"]
-pythonVersion = "3.12"
+include = ["packages", "examples", "tests"]
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

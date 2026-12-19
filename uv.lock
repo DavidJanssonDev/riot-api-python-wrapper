@@ -49,7 +49,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.29.0" }]
+requires-dist = [{ name = "httpx" }]
 
 [[package]]
 name = "h11"
@@ -227,7 +227,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "rich", specifier = ">=15.0.0" },
+    { name = "rich" },
     { name = "riot-api", editable = "packages/riot-api" },
 ]
 

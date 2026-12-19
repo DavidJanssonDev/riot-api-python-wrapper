@@ -3,7 +3,7 @@ from urllib.parse import quote
 from game_studio_client_api import Endpoint
 
 from riot_api.core.routing import Region, Route
-from riot_api.games.shared.models.account import Account
+from ..models.account import Account
 
 
 class AccountEndpoint(Endpoint[Route]):

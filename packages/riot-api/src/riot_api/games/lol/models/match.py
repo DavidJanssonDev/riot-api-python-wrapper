@@ -3,7 +3,7 @@ from typing import Self
 
 from game_studio_client_api import JsonObject, get_object, get_str
 
-from riot_api.games.lol.models.match_info import MatchInfo
+from .match_info import MatchInfo
 
 
 @dataclass(frozen=True, slots=True)
