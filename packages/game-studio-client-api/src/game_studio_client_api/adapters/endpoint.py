@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
-from game_studio_client_api.core.studio_core import StudioCore
-from game_studio_client_api.http.exceptions import PayloadError
-from game_studio_client_api.json_types import JsonObject, QueryParams
+from ..core.studio_core import StudioCore
+from ..http.exceptions import PayloadError
+from ..json_types import JsonObject, QueryParams
 
 
 class Endpoint[RouteT]:
@@ -41,7 +41,9 @@ class Endpoint[RouteT]:
         models: list[ModelT] = []
         for item in payload:
             if not isinstance(item, dict):
-                raise PayloadError("Expected every array item to be an object", payload=payload)
+                raise PayloadError(
+                    "Expected every array item to be an object", payload=payload
+                )
             models.append(adapt(item))
         return models
 
@@ -57,6 +59,8 @@ class Endpoint[RouteT]:
         strings: list[str] = []
         for item in payload:
             if not isinstance(item, str):
-                raise PayloadError("Expected every array item to be a string", payload=payload)
+                raise PayloadError(
+                    "Expected every array item to be a string", payload=payload
+                )
             strings.append(item)
         return strings

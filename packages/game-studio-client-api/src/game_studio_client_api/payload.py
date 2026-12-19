@@ -1,5 +1,5 @@
-from game_studio_client_api.http.exceptions import PayloadError
-from game_studio_client_api.json_types import JsonObject
+from .http.exceptions import PayloadError
+from .json_types import JsonObject
 
 
 def get_str(data: JsonObject, key: str) -> str:
@@ -40,6 +40,8 @@ def get_objects(data: JsonObject, key: str) -> list[JsonObject]:
     objects: list[JsonObject] = []
     for item in value:
         if not isinstance(item, dict):
-            raise PayloadError(f"Expected every item in '{key}' to be an object", payload=data)
+            raise PayloadError(
+                f"Expected every item in '{key}' to be an object", payload=data
+            )
         objects.append(item)
     return objects

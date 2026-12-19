@@ -1,4 +1,4 @@
-from game_studio_client_api.core.studio_core import StudioCore
+from ..core.studio_core import StudioCore
 
 
 class GameClient[RouteT]:

@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 
-from game_studio_client_api.http.client import HttpClient
-from game_studio_client_api.http.method import HttpMethod
-from game_studio_client_api.http.response import HttpResponse
-from game_studio_client_api.json_types import JsonValue, QueryParams
+from ..http.client import HttpClient
+from ..http.method import HttpMethod
+from ..http.response import HttpResponse
+from ..json_types import JsonValue, QueryParams
 
 
 class StudioCore[RouteT](ABC):
@@ -36,7 +36,7 @@ class StudioCore[RouteT](ABC):
         path: str,
         *,
         params: QueryParams | None = None,
-        json: JsonValue = None
+        json: JsonValue = None,
     ) -> JsonValue:
         response = self._http.request(
             method,

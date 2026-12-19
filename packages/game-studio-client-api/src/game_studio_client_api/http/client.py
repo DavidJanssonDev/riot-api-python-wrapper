@@ -4,10 +4,10 @@ from typing import Self, TypedDict, Unpack
 
 import httpx
 
-from game_studio_client_api.http.exceptions import TransportError
-from game_studio_client_api.http.method import HttpMethod
-from game_studio_client_api.http.response import HttpResponse
-from game_studio_client_api.json_types import JsonValue, QueryParams
+from ..http.exceptions import TransportError
+from ..http.method import HttpMethod
+from ..http.response import HttpResponse
+from ..json_types import JsonValue, QueryParams
 
 type RequestHook = Callable[[HttpMethod, str], None]
 
