@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from types import TracebackType
 from typing import Self, TypedDict, Unpack
 
@@ -9,38 +9,46 @@ from game_studio_client_api.http.method import HttpMethod
 from game_studio_client_api.http.response import HttpResponse
 from game_studio_client_api.json_types import JsonValue, QueryParams
 
+type RequestHook = Callable[[HttpMethod, str], None]
+
 
 class RequestOptions(TypedDict, total=False):
     headers: Mapping[str, str] | None
     params: QueryParams | None
     json: JsonValue
 
+
 class HttpClient:
     """Layer 1: a thin wrapper around httpx. Knows nothing about any studio."""
 
     def __init__(
-        self, 
-        *, 
-        timeout: float = 10.0, 
-        client: httpx.Client | None = None
+        self,
+        *,
+        timeout: float = 10.0,
+        client: httpx.Client | None = None,
+        on_request: RequestHook | None = None,
     ) -> None:
         self._client = client or httpx.Client(timeout=timeout)
+        self._on_request = on_request
 
     def request(
-        self, 
-        method: str, 
-        url: str, 
-        *, 
+        self,
+        method: HttpMethod,
+        url: str,
+        *,
         headers: Mapping[str, str] | None = None,
         params: QueryParams | None = None,
         json: JsonValue = None,
     ) -> HttpResponse:
+        if self._on_request is not None:
+            self._on_request(method, url)
+
         try:
             response = self._client.request(
-                method, url, headers=headers, params=params, json=json
+                method.value, url, headers=headers, params=params, json=json
             )
         except httpx.HTTPError as exc:
-            raise TransportError(f"{method} {url} failed: {exc}") from exc
+            raise TransportError(f"{method.value} {url} failed: {exc}") from exc
 
         return HttpResponse(
             status_code=response.status_code,
@@ -52,7 +60,7 @@ class HttpClient:
     def _parse_payload(response: httpx.Response) -> JsonValue:
         if not response.content:
             return None
-        try: 
+        try:
             payload: JsonValue = response.json()
         except ValueError:
             return response.text
@@ -79,7 +87,6 @@ class HttpClient:
     def options(self, url: str, **options: Unpack[RequestOptions]) -> HttpResponse:
         return self.request(HttpMethod.OPTIONS, url, **options)
 
-
     def close(self) -> None:
         self._client.close()
 
@@ -87,9 +94,9 @@ class HttpClient:
         return self
 
     def __exit__(
-        self, 
-        exc_type: type[BaseException] | None, 
-        exc: BaseException | None, 
-        tb: TracebackType | None
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
     ) -> None:
         self.close()

@@ -6,7 +6,13 @@ from game_studio_client_api.http.exceptions import GameApiError, PayloadError, T
 from game_studio_client_api.http.method import HttpMethod
 from game_studio_client_api.http.response import HttpResponse
 from game_studio_client_api.json_types import JsonObject, JsonValue, QueryParams
-from game_studio_client_api.payload import get_int, get_str
+from game_studio_client_api.payload import (
+    get_bool,
+    get_int,
+    get_object,
+    get_objects,
+    get_str,
+)
 
 __all__ = [
     "Endpoint",
@@ -21,6 +27,9 @@ __all__ = [
     "QueryParams",
     "StudioCore",
     "TransportError",
+    "get_bool",
     "get_int",
+    "get_object",
+    "get_objects",
     "get_str",
 ]
